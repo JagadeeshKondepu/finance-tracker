@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load socialaccount %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h2 class="text-center mb-4">Login</h2>
+
+            <!-- Standard Login Form -->
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" name="username" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Login</button>
+            </form>
+
+            <!-- Divider -->
+            <div class="text-center my-3 text-muted">or</div>
+
+            <!-- Google Login Button (Bottom) -->
+            <a class="btn btn-danger w-100" href="{% provider_login_url 'google' %}?next=/dashboard/">
+                <i class="fab fa-google me-2"></i> Login with Google
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

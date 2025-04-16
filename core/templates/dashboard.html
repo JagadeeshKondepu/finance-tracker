@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h2 class="mb-4 text-center">Welcome, {{ user.username }}</h2>
+
+<!-- Add Transaction Form -->
+<div class="card p-4 mb-5">
+    <h4 class="mb-4">Add a Transaction</h4>
+    <form method="POST" action="{% url 'add_transaction' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label for="category" class="form-label">Category</label>
+                {% if categories %}
+                    <select class="form-select" name="category" required>
+                        <optgroup label="Income Categories">
+                            {% for category in categories %}
+                                {% if category.type == 'income' %}
+                                    <option value="{{ category.id }}">{{ category.name }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </optgroup>
+                        <optgroup label="Expense Categories">
+                            {% for category in categories %}
+                                {% if category.type == 'expense' %}
+                                    <option value="{{ category.id }}">{{ category.name }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </optgroup>
+                    </select>
+                {% else %}
+                    <div class="alert alert-warning mt-2">
+                        No categories available. Please create some first.
+                    </div>
+                {% endif %}
+            </div>
+            <div class="col-md-4">
+                <label for="amount" class="form-label">Amount</label>
+                <input type="number" name="amount" class="form-control" step="0.01" required>
+            </div>
+            <div class="col-md-4">
+                <label for="date" class="form-label">Date</label>
+                <input type="date" name="date" class="form-control" required>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <input type="text" name="description" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label for="receipt" class="form-label">Upload Receipt (optional)</label>
+            <input type="file" name="receipt" class="form-control">
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Add Transaction</button>
+    </form>
+</div>
+
+<!-- Summary Header with Month and Year -->
+<div class="mb-3">
+    <h5 class="text-center text-muted">Transaction Summary</h5>
+</div>
+
+<!-- Summary Cards -->
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card p-3">
+            <h4 class="text-primary">Income</h4>
+            <ul class="list-group list-group-flush">
+                {% for item in incomes %}
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                {{ item.category.name }}<br>
+                                <small class="text-muted">{{ item.description }} | {{ item.date }}</small>
+                                {% if item.receipt %}
+                                    <br><a href="{{ item.receipt.url }}" target="_blank">View Receipt</a>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <span class="badge bg-success">₹{{ item.amount }}</span>
+                                <a href="{% url 'edit_transaction' item.id %}" class="btn btn-sm btn-outline-primary ms-2">Edit</a>
+                                <a href="{% url 'delete_transaction' item.id %}" class="btn btn-sm btn-outline-danger ms-1">Delete</a>
+                            </div>
+                        </div>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item">No income recorded.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card p-3">
+            <h4 class="text-danger">Expenses</h4>
+            <ul class="list-group list-group-flush">
+                {% for item in expenses %}
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                {{ item.category.name }}<br>
+                                <small class="text-muted">{{ item.description }} | {{ item.date }}</small>
+                                {% if item.receipt %}
+                                    <br><a href="{{ item.receipt.url }}" target="_blank">View Receipt</a>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <span class="badge bg-danger">₹{{ item.amount }}</span>
+                                <a href="{% url 'edit_transaction' item.id %}" class="btn btn-sm btn-outline-primary ms-2">Edit</a>
+                                <a href="{% url 'delete_transaction' item.id %}" class="btn btn-sm btn-outline-danger ms-1">Delete</a>
+                            </div>
+                        </div>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item">No expenses recorded.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Chart Section -->
+<div class="row mt-4">
+    <div class="col-md-6 offset-md-3">
+        <div class="card p-4">
+            <h4 class="text-center">Income vs Expenses</h4>
+            <canvas id="incomeExpenseChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('incomeExpenseChart').getContext('2d');
+    const chart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: ['Income', 'Expenses'],
+            datasets: [{
+                label: 'Income vs Expenses',
+                data: [{{ total_income|default:0 }}, {{ total_expense|default:0 }}],
+                backgroundColor: ['#198754', '#dc3545'],
+                borderColor: '#fff',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': ₹' + context.formattedValue;
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

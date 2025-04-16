@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Monthly Report{% endblock %}
+
+{% block content %}
+<h2 class="mb-4 text-center">Report for {{ month }}/{{ year }}</h2>
+
+<!-- Filter Form -->
+<form method="get" class="row mb-4">
+    <div class="col-md-3">
+        <label class="form-label">Month</label>
+        <select name="month" class="form-select">
+            {% for m in month_range %}
+                <option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Year</label>
+        <select name="year" class="form-select">
+            {% for y in year_range %}
+                <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3 align-self-end">
+        <button class="btn btn-primary w-100">Apply</button>
+    </div>
+</form>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 text-center bg-light">
+            <h5>Total Income</h5>
+            <h4 class="text-success">₹{{ income|floatformat:2 }}</h4>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center bg-light">
+            <h5>Total Expenses</h5>
+            <h4 class="text-danger">₹{{ expense|floatformat:2 }}</h4>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center bg-light">
+            <h5>Savings</h5>
+            <h4 class="text-primary">₹{{ savings|floatformat:2 }}</h4>
+        </div>
+    </div>
+</div>
+
+<!-- Income Table -->
+<h4 class="mt-5 mb-3 text-success">Income Transactions</h4>
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Amount</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for txn in transactions %}
+            {% if txn.category.type == 'income' %}
+            <tr>
+                <td>{{ txn.date }}</td>
+                <td>{{ txn.category.name }}</td>
+                <td>{{ txn.description }}</td>
+                <td class="text-success">₹{{ txn.amount }}</td>
+            </tr>
+            {% endif %}
+        {% endfor %}
+        {% if not has_income %}
+        <tr><td colspan="4" class="text-center">No income transactions.</td></tr>
+        {% endif %}
+    </tbody>
+</table>
+
+<!-- Expense Table -->
+<h4 class="mt-5 mb-3 text-danger">Expense Transactions</h4>
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Amount</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for txn in transactions %}
+            {% if txn.category.type == 'expense' %}
+            <tr>
+                <td>{{ txn.date }}</td>
+                <td>{{ txn.category.name }}</td>
+                <td>{{ txn.description }}</td>
+                <td class="text-danger">₹{{ txn.amount }}</td>
+            </tr>
+            {% endif %}
+        {% endfor %}
+        {% if not has_expense %}
+        <tr><td colspan="4" class="text-center">No expense transactions.</td></tr>
+        {% endif %}
+    </tbody>
+</table>
+{% endblock %}

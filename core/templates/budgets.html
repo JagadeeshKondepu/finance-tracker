@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Budgets{% endblock %}
+
+{% block content %}
+<h2 class="mb-4 text-center">Budget Tracker</h2>
+
+<!-- Filter Form -->
+<form method="get" class="row mb-4">
+    <div class="col-md-3">
+        <label class="form-label">Month</label>
+        <select name="month" class="form-select">
+            {% for m in month_range %}
+                <option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ m|stringformat:"02d" }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Year</label>
+        <select name="year" class="form-select">
+            {% for y in year_range %}
+                <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3 align-self-end">
+        <button class="btn btn-outline-primary w-100">Apply</button>
+    </div>
+</form>
+
+<!-- Budget Entry Form -->
+<div class="card p-4 mb-5">
+    <h4 class="mb-3">Set Budget for a Category</h4>
+    <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Category</label>
+                <select name="category" class="form-select" required>
+                    <optgroup label="Expense Categories">
+                        {% for cat in form.fields.category.queryset %}
+                            {% if cat.type == "expense" %}
+                                <option value="{{ cat.id }}"
+                                    {% if form.category.value|stringformat:"s" == cat.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ cat.name }}
+                                </option>
+                            {% endif %}
+                        {% endfor %}
+                    </optgroup>
+                </select>
+            </div>
+            <div class="col-md-2">
+                {{ form.amount.label_tag }}{{ form.amount }}
+            </div>
+            <div class="col-md-2">
+                {{ form.month.label_tag }}{{ form.month }}
+            </div>
+            <div class="col-md-2">
+                {{ form.year.label_tag }}{{ form.year }}
+            </div>
+            <div class="col-md-2 align-self-end">
+                <button class="btn btn-success w-100">Save</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Budget Progress -->
+<h4 class="mb-3">Budget Progress</h4>
+{% if budget_progress %}
+    {% for item in budget_progress %}
+        {% with percent=item.percent|default_if_none:0 %}
+        <div class="mb-3">
+            <div class="d-flex justify-content-between">
+                <strong>{{ item.budget.category.name }}</strong>
+                <span>
+                    ₹{{ item.spent|floatformat:2 }} spent /
+                    ₹{{ item.budget.amount|floatformat:2 }} budget —
+                    <span class="{% if percent > 100 %}text-danger{% else %}text-success{% endif %}">
+                        {{ percent|floatformat:0 }}%
+                    </span>
+                </span>
+            </div>
+            <div class="progress" role="progressbar"
+                 aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar {% if percent > 100 %}bg-danger{% else %}bg-success{% endif %}"
+                     style="width: {{ percent|default_if_none:0|floatformat:0 }}%;">
+                    {% if percent > 100 %}Over Budget{% else %}On Track{% endif %}
+                </div>
+            </div>
+        </div>
+        {% endwith %}
+    {% endfor %}
+{% else %}
+    <div class="alert alert-warning text-center">
+        No budgets set for the selected month and year.
+    </div>
+{% endif %}
+
+<!-- Optional: Visual Chart -->
+{% if budget_progress %}
+<div class="card p-4 mt-5">
+    <h4 class="text-center">Budget vs Spent Chart</h4>
+    <canvas id="budgetChart"></canvas>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('budgetChart').getContext('2d');
+    const chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: [{% for item in budget_progress %}'{{ item.budget.category.name }}',{% endfor %}],
+            datasets: [
+                {
+                    label: 'Spent',
+                    backgroundColor: '#dc3545',
+                    data: [{% for item in budget_progress %}{{ item.spent }},{% endfor %}]
+                },
+                {
+                    label: 'Budgeted',
+                    backgroundColor: '#198754',
+                    data: [{% for item in budget_progress %}{{ item.budget.amount }},{% endfor %}]
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}
